@@ -141,6 +141,57 @@ class AdminToolsTest extends TestCase
         $this->get(route('admin.dashboard'))->assertOk();
     }
 
+    public function test_the_sign_in_control_submits_without_a_native_confirm_dialog(): void
+    {
+        // The form must post directly (no onsubmit="confirm(...)", which some browsers suppress and cancel).
+        $html = $this->actingAs($this->admin)->get(route('admin.customers'))->assertOk()->getContent();
+        $this->assertStringContainsString('action="'.route('admin.customers.impersonate', $this->org).'"', $html);
+        $this->assertStringNotContainsString('confirm(', $html, 'impersonation must not rely on a native confirm dialog');
+    }
+
+    public function test_users_page_lists_customer_users_with_org_and_sign_in_icon(): void
+    {
+        $member = User::factory()->create(['organisation_id' => $this->org->id, 'role' => 'billing', 'is_admin' => false, 'name' => 'Billing Person']);
+
+        $res = $this->actingAs($this->admin)->get(route('admin.users'))->assertOk();
+        $res->assertSee('Billing Person')->assertSee($member->email)->assertSee($this->org->name)
+            ->assertSee('Sign in as Billing Person', false)                 // per-user impersonate icon
+            ->assertSee(route('admin.users', ['scope' => 'team']), false);  // scope tabs
+
+        // Sign in as that specific user, not just the owner.
+        $this->actingAs($this->admin)->post(route('admin.customers.impersonate', $this->org), ['user_id' => $member->id])->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($member->fresh());
+
+        // The nav links to it, and it needs the customers permission.
+        $this->actingAs($this->admin)->get(route('admin.customers'))->assertSee(route('admin.users'), false);
+        $noCust = AdminRole::create(['name' => 'Releases only', 'permissions' => ['releases']]);
+        $member2 = User::factory()->create(['is_admin' => true, 'admin_role_id' => $noCust->id, 'organisation_id' => null]);
+        $this->assertFalse($member2->canAdmin('customers'));
+        $this->actingAs($member2)->get(route('admin.users'))->assertForbidden();
+    }
+
+    public function test_activation_requires_the_domain_to_be_registered_first_when_enabled(): void
+    {
+        app(\App\Support\Settings::class)->set(['general.require_registered_domains' => true]);
+        // A fresh license with open domain slots, so the refusal is about registration, not the limit.
+        [$license] = app(\App\Licensing\LicenseService::class)->create($this->org, Plan::where('code', 'business')->firstOrFail(), ['billing_type' => 'annual', 'domains_extra' => 5], 'test');
+
+        // An unknown production domain is refused until it is added in MusicDesk.
+        $this->postJson('/api/license/v1/activate', ['key' => $license->key(), 'domain' => 'new.driftrecords.net'])
+            ->assertStatus(422)->assertJsonPath('error.code', 'domain_not_registered');
+
+        // Staging/dev domains still activate freely.
+        $this->postJson('/api/license/v1/activate', ['key' => $license->key(), 'domain' => 'dev.driftrecords.net'])->assertOk();
+
+        // Add the domain (admin pre-approve), then LabelDesk can activate it.
+        $this->actingAs($this->admin)->post(route('admin.licenses.domains.add', $license), ['domain' => 'new.driftrecords.net', 'environment' => 'production'])->assertRedirect();
+        $this->postJson('/api/license/v1/activate', ['key' => $license->key(), 'domain' => 'new.driftrecords.net'])->assertOk()->assertJsonPath('status', 'active');
+
+        // With the rule off, unknown domains activate on first contact as before.
+        app(\App\Support\Settings::class)->set(['general.require_registered_domains' => false]);
+        $this->postJson('/api/license/v1/activate', ['key' => $license->key(), 'domain' => 'another.driftrecords.net'])->assertOk();
+    }
+
     public function test_sign_in_as_customer_needs_its_permission(): void
     {
         $role = AdminRole::where('name', 'Administrator')->firstOrFail();

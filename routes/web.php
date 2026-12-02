@@ -196,6 +196,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     Route::middleware('admin.can:customers')->group(function () {
         Route::get('/customers', [Admin\CustomerAdminController::class, 'index'])->name('customers');
+        Route::get('/users', [Admin\UserAdminController::class, 'index'])->name('users');
         Route::get('/customers/{organisation}', [Admin\CustomerAdminController::class, 'show'])->name('customers.show');
         Route::put('/customers/{organisation}', [Admin\CustomerAdminController::class, 'update'])->name('customers.update');
         Route::delete('/customers/{organisation}', [Admin\DeleteController::class, 'customer'])->middleware('admin.can:delete')->name('customers.destroy');

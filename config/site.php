@@ -119,6 +119,7 @@ return [
                 'rates_provider' => ['type' => 'select', 'label' => 'Exchange-rate provider', 'default' => 'open_er_api', 'options' => ['open_er_api' => 'open.er-api.com (free, daily)', 'frankfurter' => 'Frankfurter / ECB (free, daily)']],
                 'charm_max_discount' => ['type' => 'number', 'label' => 'Charm pricing: max discount (%)', 'default' => 3, 'help' => 'Converted prices are rounded down to end in 9s, using as many 9s as fit within this discount. 3% → ₹46,227 becomes ₹45,999, €454 becomes €449.'],
                 'show_converted_original' => ['type' => 'toggle', 'label' => 'Show exact conversion struck through', 'default' => true],
+                'require_registered_domains' => ['type' => 'toggle', 'label' => 'Require domains to be added before install', 'default' => true, 'help' => 'When on, a production domain must be added to its license (here or by the customer in the portal) before LabelDesk can activate it. Staging and dev domains always activate.'],
             ],
         ],
     ],

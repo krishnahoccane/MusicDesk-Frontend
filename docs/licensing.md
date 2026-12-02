@@ -17,6 +17,8 @@ MusicDesk sells, issues and administers LabelDesk licenses itself. There is no e
 
 ### Domain rules
 
+- **Register domains before install** (Localisation setting *Require domains to be added before install*, on by default): a production domain must exist on the license (added in admin or by the customer in the portal) before `/activate` accepts it; otherwise `domain_not_registered` (422). Staging/dev domains are exempt. Turn the setting off to let installs self-register on first contact.
+
 - Domains are normalised (scheme, `www.`, path and port removed, lower-case).
 - `staging.`, `dev.`, `test.` sub-domains, `.test` / `.local` / `.localhost` names and IP addresses count as staging.
 - A domain can be live on one license at a time. Exception: while **changing the license key**, the same installation (same `instance_id`) may activate the new key on a domain that is still active on the old key; it then releases the old key with `reason: "key_change"`, which frees that slot.
@@ -205,6 +207,7 @@ Token claims: `iss`, `iat`, `exp`, `lic` (license id), `act` (activation id), `d
 | `activation_not_found` | 404 | Token's activation no longer exists |
 | `activation_deactivated` | 403 | Domain was deactivated; activate again with the key |
 | `addon_domain_not_licensed` | 409 | Add-on key used on a domain that isn't live on its main license |
+| `domain_not_registered` | 422 | Production domain not added to the license yet (when *Require domains before install* is on) |
 | `domain_blocked` | 403 | Domain was blocked under Licenses › Status |
 | `invalid_token` | 401 | Bad signature or malformed token |
 | `token_expired` | 401 | Token expired where a fresh one is required; activate again with the key |

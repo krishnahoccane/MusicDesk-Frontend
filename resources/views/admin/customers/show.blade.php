@@ -5,6 +5,7 @@
 <x-layouts.app area="admin" :title="$org->name" :subtitle="$org->email.($org->country ? ' · '.$org->country : '').' · customer since '.local_time($org->created_at)->format('M Y')">
     <x-slot:eyebrow><a href="{{ route('admin.customers') }}" class="hover:text-white">Admin · Customers</a></x-slot:eyebrow>
     <x-slot:actions>
+        @if ($org->users()->where('is_admin', false)->exists())@include('admin.partials.impersonate-button', ['organisation' => $org])@endif
         <a href="{{ route('admin.licenses.create', ['organisation' => $org->id]) }}" class="btn btn-primary btn-sm"><x-icon name="key" class="size-3.5"/> Issue license</a>
         @if (auth()->user()->canAdmin('delete'))
             <button class="btn btn-danger btn-sm" @click="$dispatch('delete-customer')"><x-icon name="trash" class="size-3.5"/> Delete customer</button>

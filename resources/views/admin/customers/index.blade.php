@@ -19,10 +19,7 @@
                             <td class="font-mono text-white">${{ number_format($revenue[$c->id] ?? 0, 0) }}</td>
                             <td class="text-ink-400">{{ local_time($c->created_at)->format('M d, Y') }}</td>
                             <td class="text-right">
-                                @if (auth()->user()->canAdmin('impersonate') && $c->users_count)
-                                    <form method="POST" action="{{ route('admin.customers.impersonate', $c) }}" onsubmit="return confirm('Sign in to the portal as {{ addslashes($c->name) }}? Use “Return to admin” in the banner to come back.')">@csrf
-                                        <button class="btn btn-ghost btn-sm !p-1.5" title="Sign in as {{ $c->name }}" aria-label="Sign in as {{ $c->name }}"><x-icon name="logout" class="size-4 rotate-180"/></button></form>
-                                @endif
+                                @if ($c->users_count)@include('admin.partials.impersonate-button', ['organisation' => $c, 'compact' => true])@endif
                             </td>
                         </tr>
                     @empty

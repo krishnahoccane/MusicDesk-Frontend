@@ -18,6 +18,7 @@
                 ['Licenses', 'admin.licenses', [], 'key', null],
                 ['Status', 'admin.license-status', [], 'shield', $openAlerts ?: null, 'alert'],
                 ['Customers', 'admin.customers', [], 'users', null],
+                ['Users', 'admin.users', [], 'user-plus', null],
                 ['Releases', 'admin.releases', [], 'download', null],
             ],
             'Support' => [

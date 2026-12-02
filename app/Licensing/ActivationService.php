@@ -153,6 +153,11 @@ class ActivationService
 
             if (! $existing) {
                 [$domain, $env] = $this->checkNew($license, $domain, $install['environment'] ?? null, $install['instance_id'] ?? null);
+                // The domain must be registered first (production, main licenses) when the admin requires it.
+                if (! $license->isAddon() && $env === 'production' && setting('general.require_registered_domains', true)) {
+                    throw new LicenseException('domain_not_registered',
+                        'Add '.$domain.' to this license in your '.setting('branding.site_name', 'MusicDesk').' account before installing '.setting('branding.product_name', 'LabelDesk').' on it.', 422, 'domain');
+                }
                 $existing = $license->activations()->create(['domain' => $domain, 'environment' => $env, 'status' => LicenseActivation::PENDING]);
             }
 

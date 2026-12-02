@@ -21,9 +21,13 @@ class ImpersonationController extends Controller
     public function start(Request $request, Organisation $organisation): RedirectResponse
     {
         $admin = $request->user();
-        $user = $organisation->users()->where('is_admin', false)->orderByRaw("case role when 'owner' then 0 when 'admin' then 1 else 2 end")->orderBy('id')->first();
+        // Sign in as a specific customer account when asked (Users page), else the organisation's owner.
+        $user = $request->filled('user_id')
+            ? $organisation->users()->where('is_admin', false)->whereKey($request->integer('user_id'))->first()
+            : null;
+        $user ??= $organisation->users()->where('is_admin', false)->orderByRaw("case role when 'owner' then 0 when 'admin' then 1 else 2 end")->orderBy('id')->first();
         if (! $user) {
-            return back()->with(['toast' => "{$organisation->name} has no user account to sign in as.", 'toast_tone' => 'danger']);
+            return back()->with(['toast' => "{$organisation->name} has no portal account to sign in as.", 'toast_tone' => 'danger']);
         }
 
         Log::notice('Admin signed in as customer', ['admin' => $admin->email, 'customer' => $user->email, 'organisation' => $organisation->id]);

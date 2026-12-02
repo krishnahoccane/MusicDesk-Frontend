@@ -3,6 +3,24 @@
 Changes to MusicDesk.tech (sales site, customer portal, site admin and LabelDesk license server).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.0.4] — 2026-12-02
+
+### Added
+- **Users** page (Admin → Licensing → Users): every login — customer team members (owner, admin, billing,
+  member) and the MusicDesk team — with their organisation, role, last sign-in and a *Sign in as customer*
+  icon. Filter by customer users / MusicDesk team / all, and search by name, email or organisation.
+
+### Fixed
+- **Sign in as customer** no longer depends on a native confirm() dialog, which some browsers suppress and
+  which cancelled the sign-in. The control now submits directly; the amber banner and *Return to admin*
+  keep it safe. Available on Customers, each customer page, and the Users page (where it signs in as the
+  chosen user, not only the owner).
+
+### Changed
+- **Register domains before install** (Localisation settings, on by default): a production domain must be
+  added to its license — here or by the customer in the portal — before LabelDesk can activate it. Unknown
+  domains are refused with `domain_not_registered`. Staging and dev domains still activate freely.
+
 ## [2.0.3] — 2026-11-27
 
 ### Changed
