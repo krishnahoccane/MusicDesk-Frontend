@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Licensing\ActivationService;
 use App\Licensing\LicenseException;
 use App\Licensing\LicenseService;
+use App\Licensing\EnterpriseService;
 use App\Licensing\LicenseToken;
 use App\Licensing\SecurityAlerts;
 use App\Licensing\UpdateService;
 use App\Models\License;
+use App\Models\EnterpriseDomain;
 use App\Models\LicenseAlert;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,7 +31,7 @@ class LicenseServerController extends Controller
         'license_expired', 'activation_not_found', 'activation_deactivated',
     ];
 
-    public function __construct(private ActivationService $activations, private LicenseToken $tokens, private SecurityAlerts $alerts, private LicenseService $licenses, private UpdateService $updates) {}
+    public function __construct(private ActivationService $activations, private LicenseToken $tokens, private SecurityAlerts $alerts, private LicenseService $licenses, private UpdateService $updates, private EnterpriseService $enterprise) {}
 
     public function activate(Request $request): JsonResponse
     {
@@ -207,6 +209,56 @@ class LicenseServerController extends Controller
         });
     }
 
+    /** POST /enterprise/root-host: resolve (or first-time claim) the enterprise root host (Enterprise Connect add-on). */
+    public function enterpriseRootHost(Request $request): JsonResponse
+    {
+        return $this->run(function () use ($request) {
+            $data = $request->validate(['token' => ['required', 'string', 'max:4000'], 'domain' => ['required', 'string', 'max:253'], 'instance_id' => ['nullable', 'string', 'max:100']]);
+            [$ent, $domain] = $this->enterpriseFrom($data['token'], $data['domain']);
+
+            return response()->json($this->enterprise->rootHost($ent, $domain));
+        });
+    }
+
+    /** GET /enterprise/membership?domain=…: which enterprise a domain is in (so a parent can confirm a child). */
+    public function enterpriseMembership(Request $request): JsonResponse
+    {
+        return $this->run(function () use ($request) {
+            $data = $request->validate(['token' => ['required', 'string', 'max:4000'], 'domain' => ['required', 'string', 'max:253']]);
+            [$ent] = $this->enterpriseFrom($data['token'], null);
+            $member = $this->enterprise->membership($data['domain']);
+
+            return response()->json([
+                'domain' => $member ? ['enterprise_id' => $member['enterprise_id'], 'root_domain' => $member['root_domain'], 'is_root' => $member['is_root']] : null,
+                'same_enterprise' => (bool) ($member && $member['enterprise_id'] === $ent->uuid),
+            ]);
+        });
+    }
+
+    /** POST /enterprise/domains: the root host records an authorized white-label / member domain. */
+    public function enterpriseAuthorizeDomain(Request $request): JsonResponse
+    {
+        return $this->run(function () use ($request) {
+            $data = $request->validate(['token' => ['required', 'string', 'max:4000'], 'domain' => ['required', 'string', 'max:253'],
+                'status' => ['nullable', 'in:approved,revoked']]);
+            [$ent, $caller] = $this->enterpriseFrom($data['token'], null);   // caller = the token's own (root) domain
+            $record = $this->enterprise->authorizeDomain($ent, $caller, $data['domain'], $data['status'] ?? EnterpriseDomain::APPROVED);
+
+            return response()->json(['domain' => $record->domain, 'status' => $record->status, 'enterprise_id' => $ent->uuid]);
+        });
+    }
+
+    /** GET /enterprise/domains: the authorized set for the caller's enterprise. */
+    public function enterpriseDomains(Request $request): JsonResponse
+    {
+        return $this->run(function () use ($request) {
+            $request->validate(['token' => ['required', 'string', 'max:4000']]);
+            [$ent] = $this->enterpriseFrom($request->input('token'), null);
+
+            return response()->json(['enterprise_id' => $ent->uuid, 'root_domain' => $ent->enterprise_root_domain, 'domains' => $this->enterprise->authorizedDomains($ent)]);
+        });
+    }
+
     public function publicKey(): JsonResponse
     {
         return response()->json(['alg' => 'EdDSA', 'crv' => 'Ed25519', 'kid' => $this->tokens->kid(), 'public_key' => $this->tokens->publicKeyBase64()])
@@ -242,6 +294,26 @@ class LicenseServerController extends Controller
             'instance_id' => $request->input('instance_id'),
             'message' => 'Refused by the license server: '.$e->getMessage(),
         ], 'server', $license);
+    }
+
+    /**
+     * Resolve the enterprise (the add-on's main license) and the caller's own domain from an
+     * Enterprise Connect add-on token.
+     *
+     * @return array{0: License, 1: string}
+     */
+    private function enterpriseFrom(string $token, ?string $domain): array
+    {
+        [$addonLicense, $activation] = $this->activations->fromAddonToken($token);
+        if ($addonLicense->addon?->code !== EnterpriseDomain::ENTERPRISE_ADDON) {
+            throw new LicenseException('not_enterprise_addon', 'This endpoint needs an Enterprise Connect add-on token.', 403);
+        }
+        $enterprise = $addonLicense->parent;
+        if (! $enterprise || $enterprise->isAddon()) {
+            throw new LicenseException('activation_not_found', 'This add-on is not attached to an enterprise license.', 404);
+        }
+
+        return [$enterprise, $domain !== null ? $domain : $activation->domain];
     }
 
     /**

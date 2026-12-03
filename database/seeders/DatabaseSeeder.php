@@ -127,6 +127,7 @@ class DatabaseSeeder extends Seeder
             // LabelDesk plugins (codes match "addon" in each plugin.json).
             ['bulk_upload', 'Bulk upload', 'Import artists and releases with tracks from Excel or CSV templates.', 'upload', 190, 490, ['business', 'enterprise']],
             ['rest_api', 'REST API', 'Read and write the catalogue from your own systems with API tokens.', 'link', 290, 790, ['enterprise']],
+            ['enterprise_connect', 'Enterprise Connect', 'Connect installations parent-to-child into a chain: propagate releases, metadata, takedowns and QC to a root host, with white-label domains and audit logging.', 'layers', 0, null, ['enterprise']],
             ['incoming_webhooks', 'Incoming webhooks', 'Let other systems push releases, sales and events into LabelDesk.', 'zap', 190, 490, []],
         ];
         foreach ($rows as $i => [$code, $name, $description, $icon, $annual, $lifetime, $included]) {
@@ -174,6 +175,14 @@ class DatabaseSeeder extends Seeder
         // A bought add-on with its own key, active on the main license's domain.
         [$contentId] = $service->createAddon($legacy, LicenseAddon::where('code', 'content_id')->firstOrFail(), false, ['billing_type' => 'lifetime', 'price_paid' => 790, 'currency' => 'USD'], 'seed');
         $this->activate($contentId, [['labels.sunsetwax.co', 'production', '1.0.3', 7]]);
+
+        // A demo enterprise: Enterprise plan with the Enterprise Connect add-on, a root host and a member domain.
+        [$enterprise] = $service->create($org, Plan::where('code', 'enterprise')->firstOrFail(), [
+            'billing_type' => 'annual', 'price_paid' => 3499, 'currency' => 'USD', 'purchased_at' => Carbon::parse('2026-05-01 10:00:00', 'UTC'),
+        ], 'seed');
+        $this->activate($enterprise, [['hub.northbeat.fm', 'production', '4.4.1', 20], ['sub.northbeat.fm', 'production', '4.4.1', 40]]);
+        app(\App\Licensing\EnterpriseService::class)->setRoot($enterprise->fresh(), 'hub.northbeat.fm', 'seed');
+        \App\Models\EnterpriseDomain::create(['license_id' => $enterprise->id, 'domain' => 'white.sublabel.com', 'status' => 'approved', 'approved_by_domain' => 'hub.northbeat.fm', 'approved_at' => now()]);
 
         // Bought a year ago (minus 11 days), so it renews in 11 days.
         [$expiring] = $service->create($org, $starter, [

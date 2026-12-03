@@ -3,6 +3,23 @@
 Changes to MusicDesk.tech (sales site, customer portal, site admin and LabelDesk license server).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.1.0] — 2026-12-03
+
+### Added
+- **Enterprise Connect** portal support (for the LabelDesk Enterprise Connect add-on). An enterprise is a
+  main license carrying the `enterprise_connect` add-on; its uuid is the enterprise id and its domains are
+  the member installations.
+  - License server (add-on-token auth): `POST /enterprise/root-host` (resolve or first-time-claim the root
+    host), `GET /enterprise/membership` (confirm a domain is in the same enterprise), `POST/GET
+    /enterprise/domains` (the root records, and members read, authorized white-label domains).
+  - Host migration: moving the root domain re-points the enterprise root atomically; deactivating it clears
+    the root so a new install can claim it. Membership follows the license, so it is preserved on a move.
+  - Admin: the license page shows an **Enterprise Connect** panel — set or clear the root host (any live
+    production domain) and see the authorized white-label domains. New activity events for root and domain
+    changes.
+  - Seeded `enterprise_connect` add-on (included with the Enterprise plan) and a demo enterprise license.
+  - See `docs/licensing.md` (Enterprise Connect API) and the add-on's `MUSICDESK_LICENSING_PORTAL_UPDATES.md`.
+
 ## [2.0.4] — 2026-12-02
 
 ### Added

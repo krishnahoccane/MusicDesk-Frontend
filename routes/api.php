@@ -19,6 +19,12 @@ Route::prefix('license/v1')->middleware('throttle:license-server')->name('licens
     Route::post('/updates/download', [LicenseServerController::class, 'updatesDownload'])->name('updates.download');
     Route::get('/public-key', [LicenseServerController::class, 'publicKey'])->name('public-key');
 
+    // Enterprise Connect add-on (root-host authority, membership, authorized white-label domains).
+    Route::post('/enterprise/root-host', [LicenseServerController::class, 'enterpriseRootHost'])->name('enterprise.root-host');
+    Route::get('/enterprise/membership', [LicenseServerController::class, 'enterpriseMembership'])->name('enterprise.membership');
+    Route::post('/enterprise/domains', [LicenseServerController::class, 'enterpriseAuthorizeDomain'])->name('enterprise.domains.store');
+    Route::get('/enterprise/domains', [LicenseServerController::class, 'enterpriseDomains'])->name('enterprise.domains');
+
     // LabelDesk add-ons (plugins), each activated with its own add-on key.
     Route::post('/addons/activate', [LicenseServerController::class, 'activateAddon'])->name('addons.activate');
     Route::post('/addons/check-in', [LicenseServerController::class, 'checkInAddon'])->name('addons.check-in');

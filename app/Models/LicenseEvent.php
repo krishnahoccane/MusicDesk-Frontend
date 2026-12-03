@@ -26,6 +26,10 @@ class LicenseEvent extends Model
     {
         return match ($this->event) {
             'created' => 'License created',
+            'enterprise_root_set' => 'Enterprise root host set to '.($this->details['domain'] ?? ''),
+            'enterprise_root_cleared' => 'Enterprise root host cleared',
+            'enterprise_domain_authorized' => 'Enterprise domain authorized: '.($this->details['domain'] ?? '').(isset($this->details['by']) ? ' (by '.$this->details['by'].')' : ''),
+            'enterprise_domain_revoked' => 'Enterprise domain revoked: '.($this->details['domain'] ?? ''),
             'remote_login' => 'MusicDesk support signed in to '.($this->details['domain'] ?? '').' as Super Admin',
             'trial_started' => 'Free trial started ('.($this->details['days'] ?? '').' days'.(isset($this->details['limits']) ? ': '.$this->details['limits'] : '').')',
             'trial_converted' => 'Trial converted to a paid '.($this->details['billing_type'] ?? '').' license'.(isset($this->details['plan']) ? ' ('.ucfirst($this->details['plan']).')' : ''),

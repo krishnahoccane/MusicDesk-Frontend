@@ -92,6 +92,7 @@ class ActivationService
             [$domain, $env] = $this->checkNew($license, $newDomain, $activation->environment);
             $new = $license->activations()->create(['domain' => $domain, 'environment' => $env, 'status' => LicenseActivation::PENDING]);
             $this->licenses->event($license, 'domain_moved', ['from' => $old, 'to' => $domain], $actor);
+            app(EnterpriseService::class)->onDomainChanged($license, $old, $domain, $actor);
 
             return $new;
         });
@@ -105,6 +106,7 @@ class ActivationService
         $activation->update(['status' => LicenseActivation::DEACTIVATED, 'deactivated_at' => now(), 'deactivation_code_hash' => null, 'deactivation_code_expires_at' => null]);
         $this->licenses->event($activation->license, 'domain_deactivated', ['domain' => $activation->domain] + $details, $actor);
         $this->cascadeDeactivate($activation->license, $activation->domain, $actor);
+        app(EnterpriseService::class)->onDomainChanged($activation->license, $activation->domain, null, $actor);
     }
 
     /** A main license lost a domain: its add-ons lose it too. */

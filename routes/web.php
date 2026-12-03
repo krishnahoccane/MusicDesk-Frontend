@@ -189,6 +189,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::post('/licenses/{license}/regenerate', [Admin\LicenseAdminController::class, 'regenerate'])->name('licenses.regenerate');
         Route::delete('/licenses/{license}', [Admin\DeleteController::class, 'license'])->middleware('admin.can:delete')->name('licenses.destroy');
         Route::post('/licenses/{license}/addons', [Admin\LicenseAdminController::class, 'issueAddon'])->name('licenses.addons.store');
+        Route::post('/licenses/{license}/enterprise-root', [Admin\LicenseAdminController::class, 'setEnterpriseRoot'])->name('licenses.enterprise-root');
         Route::post('/licenses/{license}/domains', [Admin\LicenseAdminController::class, 'addDomain'])->name('licenses.domains.add');
         Route::delete('/licenses/{license}/domains/{activation}', [Admin\LicenseAdminController::class, 'deactivateDomain'])->name('licenses.domains.deactivate');
         Route::post('/licenses/{license}/domains/{activation}/check-in', [Admin\LicenseAdminController::class, 'checkIn'])->name('licenses.domains.check-in');

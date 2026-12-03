@@ -94,6 +94,20 @@ class License extends Model
         return $this->hasMany(License::class, 'parent_id')->orderBy('id');
     }
 
+    /** The enterprise-id of an enterprise: the main license uuid (root-host and membership grouping). */
+    public function enterpriseDomains(): HasMany
+    {
+        return $this->hasMany(EnterpriseDomain::class, 'license_id');
+    }
+
+    /** A main license that carries the Enterprise Connect add-on (a usable enterprise_connect add-on key). */
+    public function hasEnterpriseConnect(): bool
+    {
+        return ! $this->isAddon() && $this->addonLicenses()
+            ->whereHas('addon', fn ($q) => $q->where('code', EnterpriseDomain::ENTERPRISE_ADDON))
+            ->where('status', '!=', self::REVOKED)->exists();
+    }
+
     public function isTrial(): bool
     {
         return $this->billing_type === self::TRIAL;

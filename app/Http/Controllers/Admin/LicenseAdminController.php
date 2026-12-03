@@ -197,6 +197,20 @@ class LicenseAdminController extends Controller
         return redirect()->route('admin.licenses.show', $addonLicense)->with(['new_key' => $key, 'toast' => "{$addonLicense->number} issued"]);
     }
 
+    /** Set or clear the enterprise root host (Enterprise Connect). The root must be a live domain. */
+    public function setEnterpriseRoot(Request $request, License $license, \App\Licensing\EnterpriseService $enterprise): RedirectResponse
+    {
+        abort_unless($license->hasEnterpriseConnect(), 404);
+        $data = $request->validate(['domain' => ['nullable', 'string', 'max:253']]);
+        try {
+            $enterprise->setRoot($license, $data['domain'] ?: null, $this->actor($request));
+        } catch (LicenseException $e) {
+            return back()->with(['toast' => $e->getMessage(), 'toast_tone' => 'danger']);
+        }
+
+        return back()->with('toast', $data['domain'] ? "Root host set to {$data['domain']}" : 'Root host cleared');
+    }
+
     public function update(Request $request, License $license): RedirectResponse
     {
         $data = $request->validate([

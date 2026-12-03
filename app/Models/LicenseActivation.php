@@ -35,6 +35,7 @@ class LicenseActivation extends Model
             'activated_at' => 'datetime',
             'deactivated_at' => 'datetime',
             'check_in_requested' => 'boolean',
+            'is_enterprise_root' => 'boolean',
         ];
     }
 

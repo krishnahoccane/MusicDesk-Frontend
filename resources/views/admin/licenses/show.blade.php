@@ -142,6 +142,51 @@
                 </div>
             </div>
 
+            {{-- Enterprise Connect: root host + authorized white-label domains --}}
+            @if ($license->hasEnterpriseConnect())
+                @php
+                    $members = $license->activations->whereNotIn('status', ['deactivated'])->where('environment', 'production');
+                    $authorized = $license->enterpriseDomains()->orderBy('domain')->get();
+                @endphp
+                <div class="card">
+                    <div class="flex items-center justify-between gap-3 border-b hairline p-5 sm:p-6">
+                        <div>
+                            <h2 class="flex items-center gap-2 font-semibold text-white"><span class="badge badge-flare !text-[10px]">Enterprise</span> Enterprise Connect</h2>
+                            <p class="mt-0.5 text-xs text-ink-500">MusicDesk is the trusted record of this enterprise’s root host and its authorized white-label domains. Enterprise id <span class="font-mono">{{ $license->uuid }}</span>.</p>
+                        </div>
+                    </div>
+                    <div class="grid gap-5 p-5 sm:p-6 lg:grid-cols-2">
+                        <div>
+                            <div class="label">Root host</div>
+                            <form method="POST" action="{{ route('admin.licenses.enterprise-root', $license) }}" class="mt-1 flex flex-wrap items-center gap-2">
+                                @csrf
+                                <select name="domain" class="input !w-auto !py-1.5 text-sm">
+                                    <option value="">— none (first install claims it) —</option>
+                                    @foreach ($members as $a)<option value="{{ $a->domain }}" @selected($license->enterprise_root_domain === $a->domain)>{{ $a->domain }}</option>@endforeach
+                                </select>
+                                <button class="btn btn-outline btn-sm">Save root host</button>
+                            </form>
+                            <p class="mt-2 text-xs {{ $license->enterprise_root_domain ? 'text-ink-400' : 'text-amber-glow' }}">
+                                {{ $license->enterprise_root_domain ? 'Current root: '.$license->enterprise_root_domain : 'No root host yet — the first install to ask becomes root.' }}
+                            </p>
+                        </div>
+                        <div>
+                            <div class="label">Authorized domains <span class="text-ink-500">(recorded by the root host)</span></div>
+                            <div class="mt-1 space-y-1">
+                                @forelse ($authorized as $d)
+                                    <div class="flex items-center justify-between rounded-lg border hairline bg-white/[0.02] px-3 py-1.5 text-sm">
+                                        <span class="font-mono text-ink-200">{{ $d->domain }}</span>
+                                        <span class="badge {{ $d->status === 'approved' ? 'badge-mint' : 'badge-ink' }} !text-[10px]">{{ $d->status }}</span>
+                                    </div>
+                                @empty
+                                    <p class="text-xs text-ink-500">None yet. The root host records these through Enterprise Connect.</p>
+                                @endforelse
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             {{-- Orders --}}
             <div class="card">
                 <div class="p-5 sm:p-6"><h2 class="font-semibold text-white">Orders</h2></div>

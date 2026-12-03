@@ -276,6 +276,23 @@ Rules:
 
 Token: EdDSA JWT signed with the same key and `kid` as license tokens (`GET /public-key`), valid 30 days. Claims: `iss` (`APP_URL`, must be `https://musicdesk.tech` in production: LabelDesk compares it), `iat`, `exp`, `typ: "addon"`, `addon`, `dom`, `act` (activation id), `status`, `expires` (Unix time of the key's expiry, `null` for lifetime), `lic` (add-on license id). LabelDesk lets an add-on run until `exp` + 14 days without reaching the server.
 
+## Enterprise Connect API (for the LabelDesk Enterprise Connect add-on)
+
+An **enterprise** is a main license carrying the `enterprise_connect` add-on. Its uuid is the **enterprise id**; its non-deactivated production domains are the **member installations**; one is the **root host**. MusicDesk.tech is the trusted record of the root host and the authorized white-label domains. All calls authenticate with an Enterprise Connect **add-on token** (`typ: "addon"`, `addon: "enterprise_connect"`); a token for another add-on is refused (`not_enterprise_addon`, 403). Same base URL, format and rate limit as the license API.
+
+| Method | Path | Body / query | Success |
+|---|---|---|---|
+| POST | `/enterprise/root-host` | `{token, domain, instance_id}` | `200 {enterprise_id, is_root, root_domain}` |
+| GET | `/enterprise/membership` | `token, domain` | `200 {domain: {enterprise_id, root_domain, is_root}|null, same_enterprise}` |
+| POST | `/enterprise/domains` | `{token, domain, status?}` | `200 {domain, status, enterprise_id}` |
+| GET | `/enterprise/domains` | `token` | `200 {enterprise_id, root_domain, domains: [{domain, status, approved_at}]}` |
+
+- **Root host** (`/enterprise/root-host`): returns the registered root for the caller's enterprise. When no root is set, the first caller (on a live member domain) **claims** it; an admin can set or change it on the license page. The add-on treats itself as root only when `is_root` **and** its own domain equals `root_domain`.
+- **Membership** (`/enterprise/membership`): `domain.enterprise_id` is the enterprise a domain belongs to (or `null` for a domain in no enterprise), and `same_enterprise` says whether it matches the caller's — so a parent can reject a credential from outside its enterprise.
+- **Authorized domains** (`/enterprise/domains`): only the root host may `POST` (else `not_enterprise_root`, 403); `status` is `approved` (default) or `revoked`. Members `GET` the set. The add-on remains the enforcement point; the portal is the durable record.
+- **Host migration**: moving the root domain re-points `root_domain` atomically; deactivating it clears it (next install claims it). Membership follows the license, so it survives a move. The add-on rejects a non-HTTPS target.
+- No change to package signing: Enterprise Connect ships a standard signed plugin ZIP (`PluginPackager`).
+
 ## Add-on packages
 
 Releases of an add-on (*Product* on the release form) take the LabelDesk plugin ZIP as their package:
