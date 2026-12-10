@@ -45,6 +45,7 @@ class CorePackager
      */
     public function prepare(string $zipPath, string $version): array
     {
+        PluginKeys::assertCrypto();
         $folder = 'labeldesk-'.$version;
         $zip = $this->open($zipPath);
         try {
@@ -73,6 +74,7 @@ class CorePackager
     /** Open a finished package and verify it exactly like LabelDesk does. */
     public function verifyFile(string $zipPath, string $version): void
     {
+        PluginKeys::assertCrypto();
         $zip = $this->open($zipPath);
         try {
             [$root] = $this->inspect($zip);

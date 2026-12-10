@@ -37,6 +37,7 @@ class PluginPackager
      */
     public function prepare(string $zipPath, string $addonCode, string $version): array
     {
+        PluginKeys::assertCrypto();
         $zip = new ZipArchive;
         if ($zip->open($zipPath) !== true) {
             throw new RuntimeException('The file is not a valid ZIP archive.');
@@ -76,6 +77,7 @@ class PluginPackager
     /** Open a finished package and verify it exactly like LabelDesk does. Returns the manifest. */
     public function verifyFile(string $zipPath): array
     {
+        PluginKeys::assertCrypto();
         $zip = new ZipArchive;
         if ($zip->open($zipPath) !== true) {
             throw new RuntimeException('The file is not a valid ZIP archive.');
