@@ -10,6 +10,22 @@ use RuntimeException;
  */
 final class PluginKeys
 {
+    /**
+     * Signing and verifying packages needs the sodium and zip PHP extensions. On some hosts (e.g. a
+     * fresh shared-hosting PHP) they are off, and without this check the first sodium/ZipArchive call
+     * is a fatal Error (HTTP 500) instead of a readable message. Call it before packaging.
+     *
+     * @throws RuntimeException with a message for the admin
+     */
+    public static function assertCrypto(): void
+    {
+        $missing = array_values(array_filter(['sodium', 'zip'], fn ($ext) => ! extension_loaded($ext)));
+        if ($missing) {
+            throw new RuntimeException('Signing release packages needs the PHP '.implode(' and ', $missing).' extension'.(count($missing) > 1 ? 's' : '')
+                .', which '.(count($missing) > 1 ? 'are' : 'is').' not enabled on this server. Enable '.(count($missing) > 1 ? 'them' : 'it').' in your host’s PHP configuration (on Hostinger: hPanel → Advanced → PHP Configuration → PHP extensions), then try again.');
+        }
+    }
+
     public static function publicKey(): string
     {
         $key = base64_decode((string) config('plugins.public_key'), true);
