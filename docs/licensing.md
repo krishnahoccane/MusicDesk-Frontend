@@ -305,6 +305,15 @@ Customers holding a key for the add-on see its packages under Downloads › Add-
 
 The signing key file is a secret: keep it out of git (the `storage/app/private` folder is ignored), never paste it into the admin, and back it up separately. Losing it means new add-on versions can only be signed after a LabelDesk release with a new public key.
 
+## Hosting a release upload (shared hosting / Hostinger)
+
+Uploading a LabelDesk release ZIP (Admin → Releases) signs it on the server, which needs the **sodium** and **zip** PHP extensions and enough upload size, memory and time for a 30–60 MB package. A 500 on upload is almost always one of these on a new host. Diagnose with `php artisan releases:check` (over SSH), then:
+
+- **Extensions**: enable `sodium` and `zip` (Hostinger: hPanel → Advanced → PHP Configuration → PHP extensions).
+- **Limits**: `upload_max_filesize` ≥ 128M, `post_max_size` ≥ 136M, `memory_limit` ≥ 512M, `max_execution_time` ≥ 300 — set in hPanel → PHP Configuration → Options, or via the bundled `public/.user.ini`.
+- **Storage**: `storage/app/private` must be writable, and `PLUGIN_SIGNING_KEY_PATH` must point at the signing key (only needed to sign unsigned uploads; a pre-signed `build/labeldesk-<version>.zip` is accepted without it).
+- Pre-signing the build (`php scripts/package-release.php --key=…` in LabelDesk) avoids server-side signing entirely — upload the signed ZIP as is.
+
 ## LabelDesk release packages
 
 LabelDesk 4.3.3+ installs a LabelDesk update only if it is signed with the **plugin signing key** (the same Ed25519 key as add-on packages, kid `7491a41a211116b1`):

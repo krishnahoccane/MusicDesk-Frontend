@@ -192,7 +192,7 @@ class ReleaseAdminController extends Controller
             // e.g. a missing extension, memory or time limit on a new host: a readable error, not a 500.
             \Illuminate\Support\Facades\Log::error('Release package signing failed', ['version' => $data['version'] ?? null, 'error' => $e->getMessage()]);
 
-            return throw ValidationException::withMessages(['package' => 'Could not process the package on this server ('.class_basename($e).': '.$e->getMessage().'). Check Admin → Releases requirements; run `php artisan releases:check` on the server. Full details are in storage/logs/laravel.log.']);
+            throw ValidationException::withMessages(['package' => 'Could not process the package on this server ('.class_basename($e).': '.$e->getMessage().'). Run `php artisan releases:check` on the server to find out why. Full details are in storage/logs/laravel.log.']);
         }
     }
 

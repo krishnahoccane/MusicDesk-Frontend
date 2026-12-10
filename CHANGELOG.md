@@ -3,6 +3,20 @@
 Changes to MusicDesk.tech (sales site, customer portal, site admin and LabelDesk license server).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.1.1] — 2026-12-10
+
+### Fixed
+- Uploading a LabelDesk release package no longer returns a bare **500** when the server can't sign it
+  (missing `sodium`/`zip` PHP extension, or a memory/time limit). The upload now shows a readable reason,
+  logs the detail, and points to `php artisan releases:check`.
+
+### Added
+- `php artisan releases:check` — reports whether the server can accept and sign release uploads: PHP
+  extensions (sodium, zip, fileinfo), upload/post/memory/time limits, writable `storage/app/private`,
+  and the signing key. Run it on the server (e.g. over SSH) when an upload fails.
+- `public/.user.ini` with larger upload, memory and execution limits for PHP-FPM shared hosting
+  (e.g. Hostinger), since LabelDesk packages are 30–60 MB.
+
 ## [2.1.0] — 2026-12-03
 
 ### Added
