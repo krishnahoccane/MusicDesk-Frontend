@@ -6,7 +6,7 @@
     $country = old('country', $org?->country ?? (app()->bound('locale.country') ? app('locale.country') : null) ?? 'US');
     $gatewayIcons = ['razorpay' => 'zap', 'stripe' => 'card', 'paypal' => 'wallet', 'bank_transfer' => 'receipt'];
 @endphp
-<x-layouts.marketing title="Checkout">
+<x-layouts.marketing title="Checkout" robots="noindex, nofollow">
     <section class="mx-auto max-w-6xl px-4 pt-10 sm:px-6"
              x-data="{
                 billing: @js(old('billing', $billing)), domains: {{ (int) old('domains', $domains) }}, addons: @js(old('addons', [])),

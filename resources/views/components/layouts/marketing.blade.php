@@ -1,5 +1,5 @@
-@props(['title' => null])
-<x-layouts.base :title="$title">
+@props(['title' => null, 'description' => null, 'canonical' => null, 'ogImage' => null, 'robots' => null, 'ogType' => 'website'])
+<x-layouts.base :title="$title" :description="$description" :canonical="$canonical" :ogImage="$ogImage" :robots="$robots" :ogType="$ogType">
     {{-- Ambient background --}}
     <div aria-hidden="true" class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
         <div class="absolute -top-40 left-1/2 h-[640px] w-[1100px] -translate-x-1/2 rounded-full opacity-[.22] blur-[120px]"

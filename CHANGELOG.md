@@ -3,6 +3,18 @@
 Changes to MusicDesk.tech (sales site, customer portal, site admin and LabelDesk license server).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.0] — 2026-12-12
+
+### Added
+- **SEO**: every page now has a proper `<title>`, meta description, canonical URL, Open Graph and
+  Twitter-card tags. Marketing pages carry schema.org structured data (Organization, WebSite,
+  SoftwareApplication; Product offers and a breadcrumb on Pricing).
+- Dynamic **`/robots.txt`** (allows public pages, blocks the portal, admin, checkout, auth and API, links
+  the sitemap) and **`/sitemap.xml`** (home, pricing, contact, published legal pages and trial pages).
+- Private and transactional pages (portal, admin, auth, checkout, order) are marked `noindex, nofollow`.
+- Branding settings: **SEO meta description**, **X/Twitter handle** and **Google verification code**
+  (Admin → Branding).
+
 ## [2.1.1] — 2026-12-10
 
 ### Fixed

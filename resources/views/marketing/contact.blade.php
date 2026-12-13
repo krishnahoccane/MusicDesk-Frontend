@@ -1,4 +1,4 @@
-<x-layouts.marketing title="Contact">
+<x-layouts.marketing title="Contact" description="Talk to the {{ setting('branding.site_name') }} team about {{ setting('branding.product_name') }} licenses, a demo or migrating your catalogue.">
     <section class="mx-auto max-w-5xl px-4 pt-16 sm:px-6">
         <div class="max-w-2xl">
             <div class="eyebrow">Contact</div>

@@ -1,5 +1,5 @@
 @props(['title'])
-<x-layouts.base :title="$title">
+<x-layouts.base :title="$title" robots="noindex, nofollow">
     <div class="grid min-h-screen lg:grid-cols-2">
         <div class="relative flex flex-col px-6 py-8 sm:px-12">
             <a href="{{ route('home') }}"><x-logo/></a>

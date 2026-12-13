@@ -21,6 +21,8 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 Route::get('/', fn () => view('marketing.home', ['plans' => Plan::active()->get()]))->name('home');
+Route::get('/robots.txt', [\App\Http\Controllers\SeoController::class, 'robots'])->name('robots');
+Route::get('/sitemap.xml', [\App\Http\Controllers\SeoController::class, 'sitemap'])->name('sitemap');
 Route::get('/pricing', fn () => view('marketing.pricing', ['plans' => Plan::active()->get(), 'addons' => Addon::active()->get(), 'licenseAddons' => LicenseAddon::active()->with('plans')->get()]))->name('pricing');
 Route::redirect('/labeldesk', '/pricing');
 Route::get('/contact', [PageController::class, 'contact'])->name('contact');

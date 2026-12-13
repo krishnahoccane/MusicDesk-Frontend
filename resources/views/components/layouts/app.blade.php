@@ -70,7 +70,7 @@
     $isActive = fn ($route, $params) => (request()->routeIs($route) || ($route !== 'dashboard' && request()->routeIs($route.'.*')))
         && (empty($params) || request()->route('group') === $params[0]);
 @endphp
-<x-layouts.base :title="$title" x-data="{ side: false }">
+<x-layouts.base :title="$title" robots="noindex, nofollow" x-data="{ side: false }">
     <div aria-hidden="true" class="pointer-events-none fixed inset-0 -z-10">
         <div class="absolute -top-56 left-1/3 h-[520px] w-[900px] rounded-full opacity-[.10] blur-[120px]" style="background: radial-gradient(closest-side, {{ $isAdmin ? 'var(--color-flare-500)' : 'var(--color-volt-500)' }}, transparent)"></div>
     </div>

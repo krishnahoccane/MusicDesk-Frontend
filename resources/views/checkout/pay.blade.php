@@ -1,5 +1,5 @@
 {{-- Opens a JS checkout widget (Razorpay). On success it posts the signed result to checkout.verify. --}}
-<x-layouts.marketing title="Complete payment">
+<x-layouts.marketing title="Complete payment" robots="noindex, nofollow">
     <section class="mx-auto max-w-lg px-4 pt-20 text-center sm:px-6" x-data="{ open() { window.__pay() } }" x-init="setTimeout(() => open(), 300)">
         <span class="mx-auto grid size-16 place-items-center rounded-2xl bg-volt-500/15 text-volt-300"><x-icon name="lock" class="size-7"/></span>
         <h1 class="display mt-6 text-3xl">Complete your payment</h1>

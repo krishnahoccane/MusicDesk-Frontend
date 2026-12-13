@@ -1,4 +1,4 @@
-<x-layouts.marketing title="Pricing">
+<x-layouts.marketing title="Pricing" description="{{ setting('branding.product_name') }} license pricing for labels and distributors — annual or lifetime, priced by branded domains. No per-artist fees, no revenue share.">
     <section class="mx-auto max-w-7xl px-4 pt-16 sm:px-6">
         <div class="mx-auto max-w-3xl text-center">
             <div class="eyebrow">LabelDesk licensing</div>
@@ -99,4 +99,29 @@
             ['Do you offer refunds?', 'Yes. Every license comes with a 30-day money-back guarantee, no questions asked.'],
         ]])
     </section>
+
+@push('jsonld')
+<script type="application/ld+json">{!! json_encode([
+    '@context' => 'https://schema.org',
+    '@type' => 'Product',
+    'name' => setting('branding.product_name'),
+    'description' => setting('branding.product_name').' white-label music distribution and royalty software.',
+    'brand' => ['@type' => 'Brand', 'name' => setting('branding.site_name')],
+    'offers' => $plans->filter(fn ($p) => $p->price_annual)->map(fn ($p) => array_filter([
+        '@type' => 'Offer',
+        'name' => setting('branding.product_name').' '.$p->name,
+        'price' => (string) (int) $p->price_annual,
+        'priceCurrency' => 'USD',
+        'url' => route('checkout', $p->code),
+        'availability' => 'https://schema.org/InStock',
+    ]))->values()->all(),
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+<script type="application/ld+json">{!! json_encode([
+    '@context' => 'https://schema.org', '@type' => 'BreadcrumbList',
+    'itemListElement' => [
+        ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => url('/')],
+        ['@type' => 'ListItem', 'position' => 2, 'name' => 'Pricing', 'item' => route('pricing')],
+    ],
+], JSON_UNESCAPED_SLASHES) !!}</script>
+@endpush
 </x-layouts.marketing>

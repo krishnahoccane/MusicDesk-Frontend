@@ -4,7 +4,7 @@
     $countries = ['US' => 'United States', 'IN' => 'India', 'GB' => 'United Kingdom', 'DE' => 'Germany', 'FR' => 'France', 'IT' => 'Italy', 'ES' => 'Spain', 'NL' => 'Netherlands', 'IE' => 'Ireland', 'CA' => 'Canada', 'AU' => 'Australia', 'NZ' => 'New Zealand', 'SG' => 'Singapore', 'AE' => 'United Arab Emirates', 'JP' => 'Japan', 'BR' => 'Brazil', 'MX' => 'Mexico', 'ZA' => 'South Africa', 'NG' => 'Nigeria'];
     $country = old('country', $org?->country ?? (app()->bound('locale.country') ? app('locale.country') : null) ?? 'US');
 @endphp
-<x-layouts.marketing title="Free trial">
+<x-layouts.marketing :title="$plan->name.' free trial'" :description="'Try '.setting('branding.product_name').' '.$plan->name.' free for '.$plan->trial_days.' days — your own white-label platform, no card needed.'">
     <section class="mx-auto max-w-5xl px-4 pb-24 pt-16 sm:px-6">
         <div class="eyebrow">Free trial · no card needed</div>
         <h1 class="display mt-3 text-4xl sm:text-5xl">Try {{ $product }} {{ $plan->name }} free for {{ $plan->trial_days }} days</h1>

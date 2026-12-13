@@ -1,4 +1,4 @@
-<x-layouts.marketing :title="$page->title">
+<x-layouts.marketing :title="$page->title" :description="Str::limit(trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags(Str::markdown($page->body))))), 155)">
     <article class="mx-auto max-w-3xl px-4 pt-16 sm:px-6">
         <div class="eyebrow">Legal · updated {{ local_time($page->updated_at)->format('F j, Y') }}</div>
         <div class="prose-md mt-6">{!! Str::markdown($page->body ?? '', ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div>

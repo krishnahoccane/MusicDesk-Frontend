@@ -76,6 +76,76 @@ class Settings
         return $path ? Storage::disk('public')->url($path) : null;
     }
 
+    /** Absolute URL for an image setting (for Open Graph / structured data, which need a full URL). */
+    public function imageUrl(string $key): ?string
+    {
+        $url = $this->image($key);
+
+        return $url ? url($url) : null;
+    }
+
+    /** The site's default meta description (admin-editable, with a sensible fallback). */
+    public function metaDescription(): string
+    {
+        $default = 'Run your own white-label music distribution and royalty platform. '.$this->get('branding.product_name')
+            .' gives record labels and distributors releases, royalty accounting and an artist portal on your own domain, under your brand.';
+
+        return trim((string) $this->get('branding.meta_description')) ?: $default;
+    }
+
+    /** schema.org Organization + SoftwareApplication, rendered site-wide as JSON-LD for search engines. */
+    public function organizationSchema(): array
+    {
+        $name = $this->get('branding.site_name');
+        $product = $this->get('branding.product_name');
+        $logo = $this->imageUrl('branding.logo') ?? $this->imageUrl('branding.og_image');
+        $sameAs = array_values($this->socials());
+
+        $org = array_filter([
+            '@type' => 'Organization',
+            '@id' => url('/').'#organization',
+            'name' => $name,
+            'url' => url('/'),
+            'description' => $this->metaDescription(),
+            'logo' => $logo,
+            'email' => $this->get('contact.email_sales') ?: null,
+            'sameAs' => $sameAs ?: null,
+        ]);
+
+        return ['@context' => 'https://schema.org', '@graph' => [
+            $org,
+            array_filter([
+                '@type' => 'WebSite',
+                '@id' => url('/').'#website',
+                'url' => url('/'),
+                'name' => $name,
+                'description' => $this->metaDescription(),
+                'publisher' => ['@id' => url('/').'#organization'],
+            ]),
+            array_filter([
+                '@type' => 'SoftwareApplication',
+                'name' => $product,
+                'applicationCategory' => 'BusinessApplication',
+                'operatingSystem' => 'Web, self-hosted (PHP)',
+                'url' => url('/'),
+                'publisher' => ['@id' => url('/').'#organization'],
+                'description' => $product.' is white-label music distribution and royalty software for record labels and distributors.',
+                'offers' => ['@type' => 'AggregateOffer', 'priceCurrency' => 'USD', 'lowPrice' => $this->lowestPlanPrice()],
+            ]),
+        ]];
+    }
+
+    private function lowestPlanPrice(): string
+    {
+        try {
+            $min = \App\Models\Plan::query()->where('active', true)->min('price_annual');
+
+            return $min ? (string) (int) $min : '0';
+        } catch (\Throwable) {
+            return '0';
+        }
+    }
+
     /** CSS variables injected into every page so admins can re-theme without a rebuild. */
     public function themeCss(): string
     {

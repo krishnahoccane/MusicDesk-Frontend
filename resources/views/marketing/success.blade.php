@@ -4,7 +4,7 @@
     $failed = in_array($order->status, ['failed', 'cancelled', 'pending'], true);
     $license = $order->license;
 @endphp
-<x-layouts.marketing title="Order {{ $order->number }}">
+<x-layouts.marketing title="Order {{ $order->number }}" robots="noindex, nofollow">
     <section class="mx-auto max-w-2xl px-4 pt-16 text-center sm:px-6" x-data="{ show: false }">
         <div class="relative mx-auto grid size-20 place-items-center">
             @if ($paid)<span class="absolute inset-0 animate-ping rounded-full bg-mint-500/20 [animation-iteration-count:2]"></span>@endif
