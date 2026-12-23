@@ -184,6 +184,40 @@ class SupportSiteTest extends TestCase
         @unlink($zipPath);
     }
 
+    public function test_json_import_handles_the_flat_labeldesk_schema_without_duplicating_categories(): void
+    {
+        // The LabelDesk export: a flat top-level "articles" list referencing a category id, with
+        // body_markdown / summary, and category ids that differ from slug(name).
+        $payload = json_encode([
+            'categories' => [
+                ['id' => 'addon-sso', 'name' => 'Add-on: Single sign-on', 'description' => 'SSO help.'],
+                ['id' => 'quality-control', 'name' => 'Quality Control (QC)'],
+            ],
+            'articles' => [
+                ['id' => 'sso-setup', 'title' => 'Set up SSO', 'slug' => 'set-up-sso', 'category' => 'addon-sso', 'summary' => 'Connect your IdP.', 'body_markdown' => '## SSO\n\nSteps here.'],
+                ['id' => 'qc-basics', 'title' => 'QC basics', 'slug' => 'qc-basics', 'category' => 'quality-control', 'body_markdown' => 'Review flow.'],
+                ['id' => 'orphan', 'title' => 'No category', 'slug' => 'no-category', 'category' => 'missing-id', 'body_markdown' => 'Falls back.'],
+            ],
+        ]);
+
+        // Simulate the earlier categories-only import (name-based slugs) so re-import must not duplicate.
+        KbCategory::create(['slug' => 'add-on-single-sign-on', 'name' => 'Add-on: Single sign-on', 'icon' => 'book']);
+        KbCategory::create(['slug' => 'quality-control-qc', 'name' => 'Quality Control (QC)', 'icon' => 'book']);
+        $before = KbCategory::count();
+
+        $this->actingAs($this->admin)->post(route('admin.kb.import'), ['file' => \Illuminate\Http\UploadedFile::fake()->createWithContent('kb.json', $payload)])
+            ->assertRedirect()->assertSessionMissing('toast_tone');
+
+        // Articles landed in the existing categories (matched by name), only the orphan's "Uncategorized" is new.
+        $this->assertSame($before + 1, KbCategory::count());
+        $sso = KbArticle::where('slug', 'set-up-sso')->firstOrFail();
+        $this->assertSame('add-on-single-sign-on', $sso->category->slug);
+        $this->assertSame('Connect your IdP.', $sso->excerpt);        // summary → excerpt
+        $this->assertStringContainsString('SSO', $sso->body);          // body_markdown → body
+        $this->assertSame('quality-control-qc', KbArticle::where('slug', 'qc-basics')->firstOrFail()->category->slug);
+        $this->assertSame('uncategorized', KbArticle::where('slug', 'no-category')->firstOrFail()->category->slug);
+    }
+
     public function test_support_site_shows_a_login_button_for_guests(): void
     {
         $this->get(route('support.home'))->assertOk()->assertSee(config('app.url').'/login', false)->assertSee('Log in');
