@@ -180,4 +180,13 @@
     .prose-md strong { @apply font-semibold text-ink-100; }
     .prose-md blockquote { @apply my-6 rounded-xl border-l-2 border-amber-glow/60 bg-amber-glow/[0.05] px-4 py-3 text-ink-200; }
     .prose-md code { @apply rounded bg-white/[0.06] px-1 font-mono text-[13px] text-ink-100; }
+    .prose-md h4 { @apply mt-5 mb-2 font-semibold text-white; }
+    .prose-md hr { @apply my-8 border-white/[0.08]; }
+    .prose-md pre { @apply my-5 overflow-x-auto rounded-xl border border-white/[0.06] bg-ink-950/80 p-4 text-[13px] leading-relaxed; }
+    .prose-md pre code { @apply bg-transparent p-0 text-ink-200; }
+    .prose-md img { @apply my-5 rounded-xl border border-white/[0.06]; }
+    .prose-md table { @apply my-5 w-full border-collapse overflow-hidden rounded-xl text-sm; }
+    .prose-md th { @apply border-b border-white/[0.06] bg-white/[0.03] px-3 py-2 text-left font-semibold text-white; }
+    .prose-md td { @apply border-b border-white/[0.06] px-3 py-2 align-top text-ink-300; }
+    .prose-md li > p { @apply my-0; }
 }

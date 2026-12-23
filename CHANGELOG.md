@@ -3,6 +3,24 @@
 Changes to MusicDesk.tech (sales site, customer portal, site admin and LabelDesk license server).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.3.0] — 2026-12-23
+
+### Added
+- **Support site** at support.musicdesk.tech (served by this app; set `SUPPORT_DOMAIN` in production, or it
+  mounts under `/support` for local development):
+  - **Knowledge base** about LabelDesk and its add-ons — installation, updates, licensing, backups,
+    add-ons and troubleshooting — seeded from the LabelDesk docs, searchable, with per-article structured
+    data for SEO. Managed in **Admin → Knowledge base** (categories + Markdown articles).
+  - **Ticket submission** for anyone. A ticket raised with an email that matches a MusicDesk account is
+    linked to it (so it also shows in that customer's dashboard); guests track their ticket through a
+    signed email link and can reply. Every ticket appears in the existing **Admin → Tickets** inbox.
+  - Support-site robots.txt and sitemap.xml (knowledge-base articles), and the KB in the local sitemap.
+
+### Changed
+- Support tickets can now be raised without a MusicDesk account (guest tickets); the admin inbox and ticket
+  emails handle guests. For a signed-in musicdesk.tech session to carry to the subdomain, set
+  `SESSION_DOMAIN=.musicdesk.tech` in production.
+
 ## [2.2.0] — 2026-12-12
 
 ### Added

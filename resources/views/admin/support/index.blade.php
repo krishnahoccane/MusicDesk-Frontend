@@ -37,7 +37,7 @@
                                 <a href="{{ route('admin.support.show', $t) }}" class="block truncate font-medium text-white hover:text-volt-300">{{ $t->subject }}</a>
                                 <div class="font-mono text-[11px] text-ink-500">{{ $t->number }}{{ $t->license ? ' · '.$t->license->number : '' }}{{ $t->domain ? ' · '.$t->domain : '' }} · {{ $t->public_messages_count }} msg</div>
                             </td>
-                            <td><div class="text-ink-100">{{ $t->organisation->name }}</div><div class="text-[11px] text-ink-500">{{ $t->license?->plan?->name ?? 'No license' }}</div></td>
+                            <td><div class="text-ink-100">{{ $t->requesterName() }}@unless ($t->organisation)<span class="ml-1 badge badge-ink !text-[10px]">Guest</span>@endunless</div><div class="text-[11px] text-ink-500">{{ $t->organisation ? ($t->license?->plan?->name ?? 'No license') : $t->guest_email }}</div></td>
                             <td class="text-ink-300">{{ $t->categoryLabel() }}</td>
                             <td><span class="badge {{ ['high' => 'badge-coral', 'normal' => 'badge-ink', 'low' => 'badge-ink'][$t->priority] ?? 'badge-ink' }}">{{ ucfirst($t->priority) }}</span></td>
                             <td class="whitespace-nowrap text-ink-300">{{ $t->last_reply_at?->diffForHumans() }}@if ($t->overdue())<div class="text-[11px] text-coral-400">Over {{ $t->slaHours() }} h target</div>@endif</td>

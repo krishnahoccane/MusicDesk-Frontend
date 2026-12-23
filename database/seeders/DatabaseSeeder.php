@@ -43,6 +43,7 @@ class DatabaseSeeder extends Seeder
         $this->licenses();
         $this->support();
         $this->securityAlerts();
+        $this->call(KnowledgeBaseSeeder::class);
     }
 
     /** Enables bank transfer with placeholder details so checkout works locally without gateway keys. */

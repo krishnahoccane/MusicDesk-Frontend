@@ -60,7 +60,7 @@ class SupportAdminController extends Controller
         $internal = $request->boolean('internal');
         $this->desk->staffReply($ticket, $request->user(), $data['body'], $internal, $data['then'] ?? SupportTicket::AWAITING, $request->file('files', []));
 
-        return redirect()->route('admin.support.show', $ticket)->with('toast', $internal ? 'Internal note added' : 'Reply sent to '.$ticket->organisation->name);
+        return redirect()->route('admin.support.show', $ticket)->with('toast', $internal ? 'Internal note added' : 'Reply sent to '.$ticket->requesterName());
     }
 
     public function update(Request $request, SupportTicket $ticket): RedirectResponse

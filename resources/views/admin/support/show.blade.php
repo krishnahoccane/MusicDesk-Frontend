@@ -18,7 +18,7 @@
                             <div class="max-w-[85%] rounded-2xl p-3 {{ $m->internal ? 'border border-dashed border-amber-glow/40 bg-amber-glow/[0.06] text-ink-100' : ($m->from_staff ? 'rounded-tr-sm bg-volt-500/15 text-ink-100' : 'rounded-tl-sm bg-white/[0.05] text-ink-200') }}">
                                 <div class="mb-1 flex flex-wrap items-center gap-x-2 text-[11px] {{ $m->from_staff ? 'text-ink-400' : 'text-ink-500' }}">
                                     <span class="font-medium text-ink-200">{{ $m->author_name }}</span>
-                                    <span>{{ $m->from_staff ? 'Support' : $org->name }}</span>
+                                    <span>{{ $m->from_staff ? 'Support' : $ticket->requesterName() }}</span>
                                     @if ($m->internal)<span class="badge badge-amber !py-0 !text-[10px]">Internal note</span>@endif
                                     <span title="{{ local_time($m->created_at)->format('M d, Y H:i') }}">{{ $m->created_at->diffForHumans() }}</span>
                                 </div>
@@ -40,7 +40,7 @@
                         <button type="button" @click="internal = false" :class="! internal ? 'bg-white/10 text-white' : 'text-ink-400'" class="rounded-lg px-3 py-1.5">Reply to customer</button>
                         <button type="button" @click="internal = true" :class="internal ? 'bg-amber-glow/15 text-amber-glow' : 'text-ink-400'" class="rounded-lg px-3 py-1.5">Internal note</button>
                     </div>
-                    <span class="text-[11px] text-ink-500" x-text="internal ? 'Only admins see this.' : 'Emailed to {{ $ticket->user?->email ?? $org->email }}'"></span>
+                    <span class="text-[11px] text-ink-500" x-text="internal ? 'Only admins see this.' : 'Emailed to {{ $ticket->requesterEmail() }}'"></span>
                 </div>
                 <input type="hidden" name="internal" :value="internal ? 1 : 0">
                 <textarea name="body" class="input min-h-36 text-sm" :class="internal && '!border-amber-glow/30'" required maxlength="20000" placeholder="Write your reply…">{{ old('body') }}</textarea>
@@ -82,8 +82,14 @@
             <div class="card card-pad space-y-3 text-sm">
                 <h2 class="font-semibold text-white">Customer</h2>
                 <div>
-                    <a href="{{ route('admin.customers.show', $org) }}" class="font-medium text-white hover:text-volt-300">{{ $org->name }}</a>
-                    <div class="text-xs text-ink-400">{{ $org->email }}</div>
+                    @if ($org)
+                        <a href="{{ route('admin.customers.show', $org) }}" class="font-medium text-white hover:text-volt-300">{{ $org->name }}</a>
+                        <div class="text-xs text-ink-400">{{ $org->email }}</div>
+                    @else
+                        <div class="font-medium text-white">{{ $ticket->guest_name ?: 'Guest' }} <span class="badge badge-ink !text-[10px]">No account</span></div>
+                        <div class="text-xs text-ink-400">{{ $ticket->guest_email }}</div>
+                        <div class="mt-1 text-[11px] text-ink-500">Raised on the support site. Replies go to this email.</div>
+                    @endif
                 </div>
                 @if ($ticket->license)
                     @php $l = $ticket->license; $st = $l->displayStatus(); @endphp

@@ -23,6 +23,7 @@
             ],
             'Support' => [
                 ['Tickets', 'admin.support', [], 'headphones', $openTickets ?: null, 'alert'],
+                ['Knowledge base', 'admin.kb', [], 'book', null],
             ],
             'Storefront' => [
                 ['Branding', 'admin.settings', ['branding'], 'sparkles', null],
@@ -60,7 +61,7 @@
             $route === 'admin.settings' => \App\Http\Middleware\EnsureAdminPermission::SETTINGS[$params[0]] ?? 'payments',
             in_array($route, ['admin.orders', 'admin.invoices'], true) => 'sales',
             $route === 'admin.license-status' => 'security',
-            in_array($route, ['admin.plans', 'admin.pages'], true) => 'storefront',
+            in_array($route, ['admin.plans', 'admin.pages', 'admin.kb'], true) => 'storefront',
             in_array($route, ['admin.gateways', 'admin.currencies'], true) => 'payments',
             default => substr($route, 6),   // admin.licenses → licenses, admin.team → team …
         };

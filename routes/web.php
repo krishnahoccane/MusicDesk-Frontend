@@ -13,7 +13,34 @@ use App\Http\Controllers\WebhookController;
 use App\Models\Addon;
 use App\Models\LicenseAddon;
 use App\Models\Plan;
+use App\Http\Controllers\Support\KbController;
+use App\Http\Controllers\Support\TicketController;
 use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Support site (support.musicdesk.tech): public knowledge base + tickets
+|--------------------------------------------------------------------------
+| Served from this app. In production SUPPORT_DOMAIN answers on the subdomain;
+| for local development the same routes mount under /support. Registered before
+| the sales site so the subdomain's "/" resolves to the support home.
+*/
+$supportRoutes = function () {
+    Route::get('/', [KbController::class, 'index'])->name('home');
+    Route::get('/search', [KbController::class, 'search'])->name('kb.search');
+    Route::get('/new', [TicketController::class, 'create'])->name('tickets.create');
+    Route::post('/new', [TicketController::class, 'store'])->middleware('throttle:10,1')->name('tickets.store');
+    Route::get('/ticket/{ticket:number}', [TicketController::class, 'guest'])->name('tickets.guest');
+    Route::post('/ticket/{ticket:number}/reply', [TicketController::class, 'guestReply'])->middleware('throttle:20,1')->name('tickets.guest.reply');
+    // Keep the article routes last so they don't shadow the fixed paths above.
+    Route::get('/{category:slug}', [KbController::class, 'category'])->name('kb.category');
+    Route::get('/{category:slug}/{article:slug}', [KbController::class, 'article'])->name('kb.article');
+};
+if ($supportDomain = config('support.domain')) {
+    Route::domain($supportDomain)->name('support.')->group($supportRoutes);
+} else {
+    Route::prefix('support')->name('support.')->group($supportRoutes);
+}
 
 /*
 |--------------------------------------------------------------------------
@@ -150,6 +177,17 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::get('/pages', [Admin\PageAdminController::class, 'index'])->name('pages');
         Route::get('/pages/{page}', [Admin\PageAdminController::class, 'edit'])->name('pages.edit');
         Route::put('/pages/{page}', [Admin\PageAdminController::class, 'update'])->name('pages.update');
+
+        // Knowledge base (shown on the support site).
+        Route::get('/kb', [Admin\KbAdminController::class, 'index'])->name('kb');
+        Route::get('/kb/new', [Admin\KbAdminController::class, 'edit'])->name('kb.create');
+        Route::post('/kb', [Admin\KbAdminController::class, 'store'])->name('kb.store');
+        Route::get('/kb/{article}', [Admin\KbAdminController::class, 'edit'])->name('kb.edit');
+        Route::put('/kb/{article}', [Admin\KbAdminController::class, 'update'])->name('kb.update');
+        Route::delete('/kb/{article}', [Admin\KbAdminController::class, 'destroy'])->name('kb.destroy');
+        Route::post('/kb-categories', [Admin\KbAdminController::class, 'storeCategory'])->name('kb.categories.store');
+        Route::put('/kb-categories/{category}', [Admin\KbAdminController::class, 'updateCategory'])->name('kb.categories.update');
+        Route::delete('/kb-categories/{category}', [Admin\KbAdminController::class, 'destroyCategory'])->name('kb.categories.destroy');
     });
 
     Route::middleware('admin.can:payments')->group(function () {
