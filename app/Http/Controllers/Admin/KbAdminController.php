@@ -135,43 +135,79 @@ class KbAdminController extends Controller
         return ['articles' => $count, 'categories' => 0];
     }
 
-    /** @return array{articles: int, categories: int} */
+    /**
+     * JSON import. Accepts this app's export (categories with nested articles) and the richer LabelDesk
+     * schema (a flat top-level "articles" array that references a category by id, with "body_markdown" /
+     * "summary"). Categories are matched by id/slug, articles by slug, so re-importing updates.
+     *
+     * @return array{articles: int, categories: int}
+     */
     private function importJson(string $raw, int $userId, bool $published): array
     {
         $data = json_decode($raw, true);
         if (! is_array($data) || ! is_array($data['categories'] ?? null)) {
             throw new \RuntimeException('That JSON isn’t a knowledge-base export (expected a "categories" array).');
         }
+
         $articles = 0;
         $categories = 0;
+        $byRef = [];   // category id / slug => KbCategory, so flat articles can resolve their category
+
         foreach ($data['categories'] as $cat) {
             if (! is_array($cat) || empty($cat['name'])) {
                 continue;
             }
-            $category = KbCategory::firstOrNew(['slug' => $cat['slug'] ?? $this->uniqueSlug(KbCategory::class, $cat['name'], null)]);
+            $ref = $cat['slug'] ?? $cat['id'] ?? null;
+            $slug = $ref ? Str::slug((string) $ref) : $this->uniqueSlug(KbCategory::class, $cat['name'], null);
+            $category = KbCategory::firstOrNew(['slug' => $slug]);
+            $wasNew = ! $category->exists;
             $category->fill([
                 'name' => $cat['name'], 'icon' => $cat['icon'] ?? ($category->icon ?: 'book'),
                 'description' => $cat['description'] ?? $category->description, 'sort' => (int) ($cat['sort'] ?? $category->sort ?? 0),
-                'published' => (bool) ($cat['published'] ?? true),
-            ]);
-            $wasNew = ! $category->exists;
-            $category->save();
+                'published' => (bool) ($cat['published'] ?? ($wasNew ? true : $category->published)),
+            ])->save();
             $categories += $wasNew ? 1 : 0;
-
+            foreach (array_filter([$cat['id'] ?? null, $cat['slug'] ?? null, $slug]) as $key) {
+                $byRef[(string) $key] = $category;
+            }
+            // Nested articles (this app's export format).
             foreach ((array) ($cat['articles'] ?? []) as $art) {
-                if (! is_array($art) || empty($art['title']) || ! isset($art['body'])) {
-                    continue;
-                }
-                $this->upsertArticle($category->id, $art['title'], (string) $art['body'], $art['excerpt'] ?? null,
-                    $art['slug'] ?? null, (bool) ($art['published'] ?? $published), $userId, (int) ($art['sort'] ?? 0));
-                $articles++;
+                $articles += $this->importJsonArticle($art, $category, $userId, $published) ? 1 : 0;
             }
         }
+
+        // Flat top-level articles (LabelDesk schema): resolve the category by its reference.
+        foreach ((array) ($data['articles'] ?? []) as $art) {
+            if (! is_array($art)) {
+                continue;
+            }
+            $ref = $art['category'] ?? $art['category_id'] ?? $art['category_slug'] ?? $art['kb_category'] ?? null;
+            $category = ($ref !== null ? ($byRef[(string) $ref] ?? $byRef[Str::slug((string) $ref)] ?? null) : null)
+                ?? ($byRef['uncategorized'] ??= KbCategory::firstOrCreate(['slug' => 'uncategorized'], ['name' => 'Uncategorized', 'icon' => 'book', 'published' => true]));
+            $articles += $this->importJsonArticle($art, $category, $userId, $published) ? 1 : 0;
+        }
+
         if ($articles === 0 && $categories === 0) {
             throw new \RuntimeException('Nothing to import — no categories or articles were found.');
         }
 
         return ['articles' => $articles, 'categories' => $categories];
+    }
+
+    /** One article from a JSON entry, tolerant of field names (body/body_markdown/content, excerpt/summary). */
+    private function importJsonArticle(mixed $art, KbCategory $category, int $userId, bool $published): bool
+    {
+        if (! is_array($art) || empty($art['title'])) {
+            return false;
+        }
+        $body = $art['body'] ?? $art['body_markdown'] ?? $art['content'] ?? null;
+        if ($body === null || trim((string) $body) === '') {
+            return false;
+        }
+        $this->upsertArticle($category->id, (string) $art['title'], (string) $body, $art['excerpt'] ?? $art['summary'] ?? null,
+            $art['slug'] ?? null, (bool) ($art['published'] ?? $published), $userId, (int) ($art['sort'] ?? 0));
+
+        return true;
     }
 
     private function upsertArticle(int $categoryId, string $title, string $body, ?string $excerpt, ?string $slug, bool $published, int $userId, int $sort = 0): void
