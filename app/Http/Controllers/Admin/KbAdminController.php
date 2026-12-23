@@ -159,15 +159,17 @@ class KbAdminController extends Controller
             }
             $ref = $cat['slug'] ?? $cat['id'] ?? null;
             $slug = $ref ? Str::slug((string) $ref) : $this->uniqueSlug(KbCategory::class, $cat['name'], null);
-            $category = KbCategory::firstOrNew(['slug' => $slug]);
-            $wasNew = ! $category->exists;
+            // Reuse a matching category (by slug, or by name from an earlier import) so re-importing never duplicates.
+            $category = KbCategory::where('slug', $slug)->first() ?? KbCategory::where('name', $cat['name'])->first();
+            $wasNew = ! $category;
+            $category ??= new KbCategory(['slug' => $slug]);
             $category->fill([
                 'name' => $cat['name'], 'icon' => $cat['icon'] ?? ($category->icon ?: 'book'),
                 'description' => $cat['description'] ?? $category->description, 'sort' => (int) ($cat['sort'] ?? $category->sort ?? 0),
                 'published' => (bool) ($cat['published'] ?? ($wasNew ? true : $category->published)),
             ])->save();
             $categories += $wasNew ? 1 : 0;
-            foreach (array_filter([$cat['id'] ?? null, $cat['slug'] ?? null, $slug]) as $key) {
+            foreach (array_filter([$cat['id'] ?? null, $cat['slug'] ?? null, $slug, $category->slug]) as $key) {
                 $byRef[(string) $key] = $category;
             }
             // Nested articles (this app's export format).
