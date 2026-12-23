@@ -143,6 +143,52 @@ class SupportSiteTest extends TestCase
         $this->assertFalse(KbArticle::whereKey($article->id)->exists());
     }
 
+    public function test_admin_imports_articles_from_markdown_json_and_zip_and_exports(): void
+    {
+        $category = KbCategory::where('slug', 'getting-started')->firstOrFail();
+
+        // Markdown file — title from its first heading.
+        $md = \Illuminate\Http\UploadedFile::fake()->createWithContent('intro.md', "# Imported guide\n\nSome **body** text.");
+        $this->actingAs($this->admin)->post(route('admin.kb.import'), ['file' => $md, 'kb_category_id' => $category->id])->assertRedirect();
+        $article = KbArticle::where('slug', 'imported-guide')->firstOrFail();
+        $this->assertSame([$category->id, 'Imported guide'], [$article->kb_category_id, $article->title]);
+        $this->assertStringNotContainsString('# Imported guide', $article->body);
+
+        // Markdown without a category is refused.
+        $this->actingAs($this->admin)->post(route('admin.kb.import'), ['file' => \Illuminate\Http\UploadedFile::fake()->createWithContent('x.md', 'body')])
+            ->assertRedirect()->assertSessionHas('toast_tone', 'danger');
+
+        // JSON export round-trips (restores categories + articles, matched by slug).
+        $json = $this->actingAs($this->admin)->get(route('admin.kb.export'))->assertOk()
+            ->assertHeader('Content-Type', 'application/json')->getContent();
+        $this->assertStringContainsString('"categories"', $json);
+        $payload = json_encode(['categories' => [['name' => 'Imported Cat', 'slug' => 'imported-cat', 'articles' => [
+            ['title' => 'From JSON', 'slug' => 'from-json', 'body' => 'JSON body'],
+        ]]]]);
+        $this->actingAs($this->admin)->post(route('admin.kb.import'), ['file' => \Illuminate\Http\UploadedFile::fake()->createWithContent('kb.json', $payload)])->assertRedirect();
+        $this->assertTrue(KbCategory::where('slug', 'imported-cat')->exists());
+        $this->assertSame('From JSON', KbArticle::where('slug', 'from-json')->value('title'));
+
+        // ZIP of Markdown files.
+        $zipPath = tempnam(sys_get_temp_dir(), 'kb').'.zip';
+        $zip = new \ZipArchive;
+        $zip->open($zipPath, \ZipArchive::CREATE);
+        $zip->addFromString('one.md', "# First\n\nbody one");
+        $zip->addFromString('two.md', "# Second\n\nbody two");
+        $zip->addFromString('skip.png', 'not markdown');
+        $zip->close();
+        $this->actingAs($this->admin)->post(route('admin.kb.import'), [
+            'file' => new \Illuminate\Http\UploadedFile($zipPath, 'articles.zip', 'application/zip', null, true), 'kb_category_id' => $category->id,
+        ])->assertRedirect();
+        $this->assertTrue(KbArticle::where('slug', 'first')->exists() && KbArticle::where('slug', 'second')->exists());
+        @unlink($zipPath);
+    }
+
+    public function test_support_site_shows_a_login_button_for_guests(): void
+    {
+        $this->get(route('support.home'))->assertOk()->assertSee(config('app.url').'/login', false)->assertSee('Log in');
+    }
+
     public function test_managing_the_knowledge_base_needs_the_storefront_permission(): void
     {
         $role = \App\Models\AdminRole::create(['name' => 'Support only', 'permissions' => ['support']]);
