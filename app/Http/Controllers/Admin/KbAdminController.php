@@ -57,16 +57,17 @@ class KbAdminController extends Controller
         $replace = $request->boolean('replace') && $ext === 'json';   // replace only makes sense for a full-KB JSON
 
         try {
-            $result = \Illuminate\Support\Facades\DB::transaction(function () use ($ext, $file, $data, $published, $replace) {
+            $userId = $request->user()->id;
+            $result = \Illuminate\Support\Facades\DB::transaction(function () use ($ext, $file, $data, $published, $replace, $userId) {
                 if ($replace) {   // rebuild the KB from the file — clears existing categories and articles first
                     KbArticle::query()->delete();
                     KbCategory::query()->delete();
                 }
 
                 return match ($ext) {
-                    'json' => $this->importJson((string) file_get_contents($file->getRealPath()), auth()->id(), $published),
-                    'zip' => $this->importZip($file->getRealPath(), $this->requireCategory($data), auth()->id(), $published),
-                    default => $this->importMarkdown($file->getClientOriginalName(), (string) file_get_contents($file->getRealPath()), $this->requireCategory($data), auth()->id(), $published),
+                    'json' => $this->importJson((string) file_get_contents($file->getRealPath()), $userId, $published),
+                    'zip' => $this->importZip($file->getRealPath(), $this->requireCategory($data), $userId, $published),
+                    default => $this->importMarkdown($file->getClientOriginalName(), (string) file_get_contents($file->getRealPath()), $this->requireCategory($data), $userId, $published),
                 };
             });
         } catch (\RuntimeException $e) {
