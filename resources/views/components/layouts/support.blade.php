@@ -17,7 +17,9 @@
                 <a href="{{ route('support.home') }}" class="hidden rounded-lg px-3 py-2 text-ink-300 transition hover:text-white sm:block">Knowledge base</a>
                 <a href="{{ config('app.url') }}" class="hidden rounded-lg px-3 py-2 text-ink-300 transition hover:text-white md:block">{{ setting('branding.site_name') }}.tech</a>
                 @auth
-                    <a href="{{ route('dashboard.support') }}" class="btn btn-ghost btn-sm">My tickets</a>
+                    <a href="{{ route('dashboard.support') }}" class="btn btn-ghost btn-sm"><x-icon name="headphones" class="size-3.5"/> My tickets</a>
+                @else
+                    <a href="{{ config('app.url') }}/login" class="btn btn-ghost btn-sm">Log in</a>
                 @endauth
                 <a href="{{ route('support.tickets.create') }}" class="btn btn-primary btn-sm"><x-icon name="headphones" class="size-3.5"/> Submit a ticket</a>
             </nav>
