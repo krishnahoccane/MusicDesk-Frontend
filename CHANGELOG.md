@@ -11,10 +11,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - **Knowledge base** about LabelDesk and its add-ons — installation, updates, licensing, backups,
     add-ons and troubleshooting — seeded from the LabelDesk docs, searchable, with per-article structured
     data for SEO. Managed in **Admin → Knowledge base** (categories + Markdown articles).
+    **Import** articles from Markdown files, a ZIP of them, or a JSON export, and **Export** the whole KB to JSON.
   - **Ticket submission** for anyone. A ticket raised with an email that matches a MusicDesk account is
     linked to it (so it also shows in that customer's dashboard); guests track their ticket through a
     signed email link and can reply. Every ticket appears in the existing **Admin → Tickets** inbox.
   - Support-site robots.txt and sitemap.xml (knowledge-base articles), and the KB in the local sitemap.
+  - A **Log in** button in the support-site header so customers can sign in and see their tickets in their dashboard.
 
 ### Changed
 - Support tickets can now be raised without a MusicDesk account (guest tickets); the admin inbox and ticket
