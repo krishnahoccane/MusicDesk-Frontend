@@ -48,23 +48,32 @@ class KbAdminController extends Controller
             'file' => ['required', 'file', 'max:20480', 'mimes:md,markdown,txt,zip,json'],
             'kb_category_id' => ['nullable', 'exists:kb_categories,id'],
             'published' => ['nullable', 'boolean'],
+            'replace' => ['nullable', 'boolean'],
         ]);
 
         $file = $request->file('file');
         $ext = strtolower($file->getClientOriginalExtension());
         $published = $request->boolean('published', true);
+        $replace = $request->boolean('replace') && $ext === 'json';   // replace only makes sense for a full-KB JSON
 
         try {
-            $result = match ($ext) {
-                'json' => $this->importJson((string) file_get_contents($file->getRealPath()), $request->user()->id, $published),
-                'zip' => $this->importZip($file->getRealPath(), $this->requireCategory($data), $request->user()->id, $published),
-                default => $this->importMarkdown($file->getClientOriginalName(), (string) file_get_contents($file->getRealPath()), $this->requireCategory($data), $request->user()->id, $published),
-            };
+            $result = \Illuminate\Support\Facades\DB::transaction(function () use ($ext, $file, $data, $published, $replace) {
+                if ($replace) {   // rebuild the KB from the file — clears existing categories and articles first
+                    KbArticle::query()->delete();
+                    KbCategory::query()->delete();
+                }
+
+                return match ($ext) {
+                    'json' => $this->importJson((string) file_get_contents($file->getRealPath()), auth()->id(), $published),
+                    'zip' => $this->importZip($file->getRealPath(), $this->requireCategory($data), auth()->id(), $published),
+                    default => $this->importMarkdown($file->getClientOriginalName(), (string) file_get_contents($file->getRealPath()), $this->requireCategory($data), auth()->id(), $published),
+                };
+            });
         } catch (\RuntimeException $e) {
             return back()->with(['toast' => $e->getMessage(), 'toast_tone' => 'danger']);
         }
 
-        return back()->with('toast', "Imported {$result['articles']} article(s)".($result['categories'] ? " and {$result['categories']} categor(y/ies)" : ''));
+        return back()->with('toast', ($replace ? 'Replaced the knowledge base: ' : 'Imported ')."{$result['articles']} article(s)".($result['categories'] ? " in {$result['categories']} categor".($result['categories'] === 1 ? 'y' : 'ies') : ''));
     }
 
     /** Download the whole knowledge base as JSON (pairs with Import). */
