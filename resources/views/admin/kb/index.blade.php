@@ -31,6 +31,10 @@
                 <p class="mt-1 text-[11px] text-ink-500">Not needed for a JSON export (its categories are used).</p>
             </div>
             <label class="flex items-center gap-2 text-sm text-ink-200"><input type="hidden" name="published" value="0"><input type="checkbox" name="published" value="1" checked class="size-4 accent-volt-500"> Publish imported articles</label>
+            <div x-show="json" x-cloak class="rounded-xl border border-coral-500/25 bg-coral-500/[0.06] p-3">
+                <label class="flex items-start gap-2 text-sm text-ink-200"><input type="hidden" name="replace" value="0"><input type="checkbox" name="replace" value="1" class="mt-0.5 size-4 accent-coral-500">
+                    <span><span class="font-medium text-white">Replace the whole knowledge base</span><span class="block text-xs text-ink-400">Deletes every existing category and article first, then imports fresh from this file. Use this to clear duplicates from earlier imports. Can’t be undone — export a backup first.</span></span></label>
+            </div>
             <div class="flex justify-end gap-2 border-t hairline pt-4">
                 <button type="button" class="btn btn-ghost" @click="open = false">Cancel</button>
                 <button class="btn btn-primary"><x-icon name="upload" class="size-3.5"/> Import</button>
