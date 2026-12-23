@@ -180,6 +180,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
         // Knowledge base (shown on the support site).
         Route::get('/kb', [Admin\KbAdminController::class, 'index'])->name('kb');
+        Route::get('/kb/export', [Admin\KbAdminController::class, 'export'])->name('kb.export');
+        Route::post('/kb/import', [Admin\KbAdminController::class, 'import'])->name('kb.import');
         Route::get('/kb/new', [Admin\KbAdminController::class, 'edit'])->name('kb.create');
         Route::post('/kb', [Admin\KbAdminController::class, 'store'])->name('kb.store');
         Route::get('/kb/{article}', [Admin\KbAdminController::class, 'edit'])->name('kb.edit');
