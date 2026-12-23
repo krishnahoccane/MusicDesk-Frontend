@@ -218,6 +218,33 @@ class SupportSiteTest extends TestCase
         $this->assertSame('uncategorized', KbArticle::where('slug', 'no-category')->firstOrFail()->category->slug);
     }
 
+    public function test_replace_import_rebuilds_the_knowledge_base_and_clears_duplicates(): void
+    {
+        // Leftover duplicate categories from earlier imports.
+        KbCategory::create(['slug' => 'add-on-single-sign-on', 'name' => 'Add-on: Single sign-on', 'icon' => 'book']);
+        KbCategory::create(['slug' => 'addon-sso', 'name' => 'Add-on: Single sign-on', 'icon' => 'book']);
+
+        $payload = json_encode(['categories' => [['id' => 'addon-sso', 'name' => 'Add-on: Single sign-on']],
+            'articles' => [['title' => 'Set up SSO', 'slug' => 'set-up-sso', 'category' => 'addon-sso', 'body_markdown' => 'Steps.']]]);
+
+        $this->actingAs($this->admin)->post(route('admin.kb.import'), [
+            'file' => \Illuminate\Http\UploadedFile::fake()->createWithContent('kb.json', $payload), 'replace' => '1',
+        ])->assertRedirect()->assertSessionMissing('toast_tone');
+
+        // The KB now contains exactly the file's content — the seed and the duplicates are gone.
+        $this->assertSame(1, KbCategory::count());
+        $this->assertSame(1, KbArticle::count());
+        $this->assertSame('Set up SSO', KbArticle::sole()->title);
+
+        // Replace is ignored for a Markdown upload (partial import), so the category stays.
+        $category = KbCategory::sole();
+        $this->actingAs($this->admin)->post(route('admin.kb.import'), [
+            'file' => \Illuminate\Http\UploadedFile::fake()->createWithContent('x.md', '# Extra'), 'kb_category_id' => $category->id, 'replace' => '1',
+        ])->assertRedirect();
+        $this->assertSame(1, KbCategory::count());
+        $this->assertSame(2, KbArticle::count());
+    }
+
     public function test_support_site_shows_a_login_button_for_guests(): void
     {
         $this->get(route('support.home'))->assertOk()->assertSee(config('app.url').'/login', false)->assertSee('Log in');
