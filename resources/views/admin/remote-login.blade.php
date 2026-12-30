@@ -13,12 +13,21 @@
     </style>
 </head>
 <body>
-    <form class="box" method="POST" action="{{ $url }}" id="sso">
-        <input type="hidden" name="token" value="{{ $token }}">
-        <div>Signing in to <b style="color:#fff">{{ $domain }}</b> as its Super Admin…</div>
-        <noscript><button>Continue</button></noscript>
-        <small>If nothing happens, the site may run LabelDesk older than 4.3.4 or be offline. The sign-in link expires in 2 minutes.</small>
-    </form>
-    <script>document.getElementById('sso').submit();</script>
+    @if (! empty($error))
+        <div class="box">
+            <div style="font-size:17px;color:#fff;margin-bottom:8px">Couldn’t start the sign-in</div>
+            <div>MusicDesk could not sign the support token for <b style="color:#fff">{{ $domain }}</b>.</div>
+            <small style="color:#ff8a8a">{{ $error }}</small>
+            <small>The details are in <code>storage/logs/laravel.log</code>.</small>
+        </div>
+    @else
+        <form class="box" method="POST" action="{{ $url }}" id="sso">
+            <input type="hidden" name="token" value="{{ $token }}">
+            <div>Signing in to <b style="color:#fff">{{ $domain }}</b> as its Super Admin…</div>
+            <noscript><button>Continue</button></noscript>
+            <small>If nothing happens, the site may run LabelDesk older than 4.3.4 or be offline. The sign-in link expires in 2 minutes.</small>
+        </form>
+        <script>document.getElementById('sso').submit();</script>
+    @endif
 </body>
 </html>

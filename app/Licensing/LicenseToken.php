@@ -98,7 +98,12 @@ class LicenseToken
             });
         }
 
-        $key = base64_decode(Crypt::decryptString(json_decode($stored, true)), true);
+        try {
+            $key = base64_decode(Crypt::decryptString(json_decode($stored, true)), true);
+        } catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
+            // APP_KEY changed since the key was created (e.g. after moving hosts): it can no longer be read.
+            throw new RuntimeException('The license signing key can’t be decrypted — APP_KEY has changed since it was created. Restore the original APP_KEY in .env, or delete the "licensing.signing_key" row in settings to generate a new one (every LabelDesk install must then re-activate).');
+        }
         if ($key === false || strlen($key) !== SODIUM_CRYPTO_SIGN_SECRETKEYBYTES) {
             throw new RuntimeException('The license signing key is invalid.');
         }

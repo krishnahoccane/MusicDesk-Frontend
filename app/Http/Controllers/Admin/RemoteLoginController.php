@@ -40,18 +40,25 @@ class RemoteLoginController extends Controller
         $activation = $license ? LicenseActivation::query()->where('license_id', $license->id)->where('domain', $domain)->latest('id')->first() : null;
         $admin = $request->user();
 
-        $token = $tokens->issueFor([
-            'typ' => 'admin_sso',
-            'aud' => $domain,
-            'dom' => $domain,
-            'lic' => $license?->uuid,
-            'act' => $activation?->uuid,
-            'addon' => $license?->addon?->code,
-            'jti' => (string) Str::uuid(),
-            'by' => $admin->name,
-            'by_email' => $admin->email,
-            'reason' => $data['reason'] ?? null,
-        ], self::TTL_SECONDS);
+        try {
+            $token = $tokens->issueFor([
+                'typ' => 'admin_sso',
+                'aud' => $domain,
+                'dom' => $domain,
+                'lic' => $license?->uuid,
+                'act' => $activation?->uuid,
+                'addon' => $license?->addon?->code,
+                'jti' => (string) Str::uuid(),
+                'by' => $admin->name,
+                'by_email' => $admin->email,
+                'reason' => $data['reason'] ?? null,
+            ], self::TTL_SECONDS);
+        } catch (\Throwable $e) {
+            // Signing failed (e.g. the signing key can't be read on this host): show why, not a blank 500.
+            Log::error('Remote sign-in token could not be signed', ['domain' => $domain, 'error' => $e->getMessage()]);
+
+            return view('admin.remote-login', ['domain' => $domain, 'url' => null, 'token' => null, 'error' => $e->getMessage()]);
+        }
 
         if ($license) {
             $licenses->event($license, 'remote_login', ['domain' => $domain, 'by' => $admin->name], LicenseService::actor($admin));
