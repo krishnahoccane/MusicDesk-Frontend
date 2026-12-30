@@ -207,6 +207,19 @@ class AdminToolsTest extends TestCase
 
     // ------------------------------------------------------------ sign in to a LabelDesk site
 
+    public function test_remote_login_shows_a_reason_instead_of_a_500_when_signing_fails(): void
+    {
+        // Simulate a broken signing key on the host (e.g. APP_KEY changed): signing throws.
+        $this->mock(\App\Licensing\LicenseToken::class, function ($m) {
+            $m->shouldReceive('issueFor')->andThrow(new \RuntimeException('The license signing key can’t be decrypted — APP_KEY has changed.'));
+        });
+
+        $this->actingAs($this->admin)->post(route('admin.remote-login'), ['domain' => 'music.lowtide.com'])
+            ->assertOk()   // not a 500
+            ->assertSee('Couldn’t start the sign-in', false)
+            ->assertSee('APP_KEY has changed', false);
+    }
+
     public function test_remote_login_signs_a_short_single_use_token_for_the_domain(): void
     {
         $license = License::core()->whereHas('activations', fn ($q) => $q->where('domain', 'music.lowtide.com'))->firstOrFail();
